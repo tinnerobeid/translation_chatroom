@@ -6,15 +6,12 @@ import logging
 import json
 from typing import Optional
 
-# ------------------------------------------------------------------
 # Logging
-# ------------------------------------------------------------------
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# ------------------------------------------------------------------
+
 # App + CORS
-# ------------------------------------------------------------------
 app = FastAPI(title="Translation Chat Backend")
 app.add_middleware(
     CORSMiddleware,
@@ -24,9 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ------------------------------------------------------------------
 # deep-translator compatibility helpers
-# ------------------------------------------------------------------
 _supported_langs_cache: Optional[dict[str, str]] = None  # {name_lower: code}
 
 def get_supported_languages_dict() -> dict[str, str]:
@@ -71,9 +66,7 @@ def normalize_lang(user_input: Optional[str]) -> Optional[str]:
         return name_to_code[text]
     return None
 
-# ------------------------------------------------------------------
 # Simple HTTP testing endpoints
-# ------------------------------------------------------------------
 @app.get("/languages")
 async def languages():
     try:
@@ -108,9 +101,7 @@ async def translate_http(
         logger.error(f"/translate error: {e}")
         return JSONResponse({"error": str(e)}, status_code=500)
 
-# ------------------------------------------------------------------
 # WebSocket translation chat (per-user target language)
-# ------------------------------------------------------------------
 class ConnectionManager:
     def __init__(self):
         self.active_connections: list[WebSocket] = []

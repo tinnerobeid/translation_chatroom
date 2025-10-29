@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Translation Chatroom (Frontend)</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<div class="container mt-3">
+  <h1>Translation Chatroom</h1>
+
+  <div class="row g-2 mb-3">
+    <div class="col">
+      <input id="langInput" class="form-control" placeholder="Target language (e.g., fr or french)">
+    </div>
+    <div class="col-auto">
+      <button id="setLangBtn" class="btn btn-success">Set language</button>
+    </div>
+  </div>
+
+  <form onsubmit="sendMessage(event)">
+    <input id="messageText" class="form-control" autocomplete="off" placeholder="Type a message"/>
+    <button class="btn btn-primary mt-2">Send</button>
+  </form>
+
+  <ul id="messages" class="mt-4 list-group"></ul>
+</div>
+
+<script>
+  // Backend URL. If backend runs elsewhere, change host/port here.
+  const WS_URL = "ws://localhost:8000/ws";
+
+  const ws = new WebSocket(WS_URL);
+  const messagesEl = document.getElementById('messages');
+  const langEl = document.getElementById('langInput');
+  const inputEl = document.getElementById('messageText');
+
+  function addMsg(text, cls="list-group-item") {
+    const li = document.createElement('li');
+    li.className = cls;
+    li.textContent = text;
+    messagesEl.appendChild(li);
+    li.scrollIntoView({behavior:'smooth', block:'end'});
+  }
+
+  ws.onopen = () => addMsg("Connected. Set your language (e.g., fr, spanish).","list-group-item list-group-item-secondary");
+  ws.onclose = () => addMsg("Disconnected.","list-group-item list-group-item-secondary");
+  ws.onerror = () => addMsg("WebSocket error.","list-group-item list-group-item-danger");
+
+  ws.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      if (data.info) addMsg("INFO: " + data.info, "list-group-item list-group-item-secondary");
+      else if (data.error) addMsg("ERROR: " + data.error, "list-group-item list-group-item-danger");
+      else if (data.type === "chat") addMsg(`[${data.target}] ${data.translated}`);
+      else addMsg(event.data);
+    } catch {
+      addMsg(event.data);
+    }
+  };
+
+  document.getElementById('setLangBtn').onclick = () => {
+    const val = (langEl.value || '').trim();
+    if (!val) return;
+    ws.send('/lang ' + val);
+  };
+
+  function sendMessage(e){
+    e.preventDefault();
+    const text = (inputEl.value || '').trim();
+    if (!text) return;
+    ws.send(text);
+    inputEl.value = '';
+    inputEl.focus();
+  }
+</script>
